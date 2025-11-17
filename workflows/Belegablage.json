@@ -1,0 +1,975 @@
+{
+  "schema_version": 1,
+  "name": "Belegablage",
+  "description": "No description provided",
+  "guid": "4c9f11a2bfee808495b32749e7d8a1d1",
+  "tag_fg_color": "#ffffff",
+  "tag_bg_color": "#5bc0de",
+  "icon": "adjust",
+  "exported_at": "2025-11-17T08:10:47Z",
+  "agents": [
+    {
+      "type": "Agents::ReadFileAgent",
+      "name": "INV110 | Extract Attachment Data",
+      "disabled": false,
+      "guid": "067d93a47cb5e201f1d674a09ce886b6",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "reject",
+        "data_key": "file_content",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "file_key": "file_path.saved_path",
+        "simplify_radio": "false",
+        "simplify": "false",
+        "open_timeout": "120",
+        "read_timeout": "600"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "INV330 | Ordnernamen für die Ablage in Nextcloud ergänzen",
+      "disabled": false,
+      "guid": "073a321e08c24e49f797b869559ff7d8",
+      "options": {
+        "instructions": {
+          "Ordnername": "{{ invoice_data.Rechnungssteller | replace: ' ', '_' | replace: ',', '' | replace: '.', '' | replace: ';', '' | replace: ':', '' | replace: '#', '' | replace: '!', '' | replace: '?', '' | replace: '(', '' | replace: ')', '' | replace: '[', '' | replace: ']', '' | replace: '&', '' | replace: '%', '' | replace: '$', '' | replace: '+', '' | replace: '=', '' | replace: '*', '' | replace: '~', '' | replace: '`', '' | replace: '<', '' | replace: '>', '' | replace: '|', '' }}"
+        },
+        "mode": "merge",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "INV131 | Keine Rechnung - Inform Admin",
+      "disabled": false,
+      "guid": "0be63021fc63c5936477ae74e83365df",
+      "options": {
+        "smtp_credentials_name": "Mail_invoices_smtp",
+        "imap_credentials_name": null,
+        "recipients": [
+          "jonas@42-grad.com"
+        ],
+        "subject": "Problem mit Ausgangsrechnung",
+        "body": "Bitte prüfen",
+        "body_html": null,
+        "from": null,
+        "attachments": [],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": true,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "INV242 | Parse JSON",
+      "disabled": false,
+      "guid": "0ff5022b807c6db7e71acb6116583968",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "accept",
+        "data_path": "clean_json",
+        "data_key": "invoice_data",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ManualMessageAgent",
+      "name": "Manual Input",
+      "disabled": false,
+      "guid": "139dfa01f5bd4f16d4953018bc93f2a8",
+      "options": {
+        "no options": "are needed",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "INV253 | Create YouTrack-Ticket for Invoice-Check",
+      "disabled": false,
+      "guid": "1828456a7446eafa945872728e20fd76",
+      "options": {
+        "post_url": "https://42grad.youtrack.cloud/api/issues",
+        "expected_receive_period_in_days": "1",
+        "content_type": "json",
+        "method": "post",
+        "payload": {
+          "$type": "Issue",
+          "project": {
+            "shortName": "TIC"
+          },
+          "summary": "Rechnung prüfen: {{ invoice_data.Rechnungssteller }}-Rechnung",
+          "description": "Bitte prüfe diese Rechnung: https://workflow.42grad.gmbh/human_tasks<br><br>Hier der Link zum Ablegen: https://heartofgold.42-grad.com/apps/files/favorites/9049?dir=/Documents/42grad/Unternehmensorganisation/Finanzen/Rechnungen/Eingangsrechnungen",
+          "customFields": [
+            {
+              "$type": "SingleEnumIssueCustomField",
+              "name": "Type",
+              "value": {
+                "name": "Aufgabe"
+              }
+            },
+            {
+              "$type": "SingleUserIssueCustomField",
+              "name": "Assignee",
+              "value": {
+                "login": "jonas"
+              }
+            }
+          ]
+        },
+        "headers": {
+          "Authorization": "Bearer perm-am9uYXM=.NTQtNw==.l6V4FfUNgCna7mDo5Y3HqmlfGAyyBH",
+          "Accept": "application/json"
+        },
+        "emit_messages": true,
+        "emit_on_error": "true",
+        "no_merge": "true",
+        "output_mode": "merge",
+        "json_key_encoding": "raw",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::SwitchAgent",
+      "name": "INV130 | Check: Rechnung ja/nein",
+      "disabled": false,
+      "guid": "1df15b7c5670986eed4a30ea9445687d",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "reject",
+        "expected_receive_period_in_days": "1",
+        "receiver_conditions": {
+          "INV131 | Keine Rechnung - Inform Admin": "not(contains('Rechnung', '{{ generation }}'))",
+          "INV140 | DATEV Rechnungsausgang": "contains('Rechnung', '{{ generation }}')"
+        }
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::NextcloudFileManagerAgent",
+      "name": "INV340 | Abo-Rechnung in Nextcloud ablegen",
+      "disabled": false,
+      "guid": "2547532cc0d2628f10d85ecb81e47509",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "action": "save",
+        "nextcloud_credentials": "nextcloud_credential_invoice",
+        "file_key": "",
+        "dav_file_key": "",
+        "file_path": "{{ last_message.last_message.file_path.saved_path }}",
+        "dav_path": "/Documents/42grad/Unternehmensorganisation/Finanzen/Rechnungen/Eingangsrechnungen/Abos/{{ Ordnername }}/{{ last_message.last_message.file_path.filename }}",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "allow_message_override_radio": "false",
+        "allow_message_override": "false"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ReadFileAgent",
+      "name": "INV210 | Extract File Content",
+      "disabled": false,
+      "guid": "29ed1b0b7da6e80b7395e46f7ec54ce4",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "accept",
+        "data_key": "file_content",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "file_key": "file_path.saved_path",
+        "simplify_radio": "false",
+        "simplify": "false",
+        "open_timeout": "120",
+        "read_timeout": "600"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::NextcloudFileManagerAgent",
+      "name": "INV340 | Einmalige Rechnungen in Nextcloud",
+      "disabled": false,
+      "guid": "2a9cfc27d64b5f3124d3d6fcd5ddc873",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "action": "save",
+        "nextcloud_credentials": "nextcloud_credential_invoice",
+        "file_key": "",
+        "dav_file_key": "",
+        "file_path": "{{ last_message.last_message.file_path.saved_path }}",
+        "dav_path": "/Documents/42grad/Unternehmensorganisation/Finanzen/Rechnungen/Eingangsrechnungen/einmalig/{{ invoice_data.Rechnungsdatum_Jahr }}_{{ invoice_data.Rechnungsdatum_Monat }}/{{ last_message.last_message.file_path.filename }}",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "allow_message_override_radio": "false",
+        "allow_message_override": "false"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "INV241 | Format GenAI Content",
+      "disabled": false,
+      "guid": "2b97d3a73acf32ea4f9f32902fa0901a",
+      "options": {
+        "matchers": [
+          {
+            "path": "{{generation}}",
+            "regexp": "```json\\n(?<clean_json>{[\\s\\S]*?})\\n```"
+          },
+          {
+            "path": "{{generation}}",
+            "regexp": "```\\n(?<clean_json>{[\\s\\S]*?})\\n```"
+          },
+          {
+            "path": "{{generation}}",
+            "regexp": "(?<clean_json>{[\\s\\S]*})"
+          }
+        ],
+        "instructions": {
+          "clean_json": "{{clean_json}}"
+        },
+        "mode": "merge",
+        "produces_unsafe_messages": true,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::SwitchAgent",
+      "name": "INV020 | Check: Ein- oder Ausgangsrechnung",
+      "disabled": false,
+      "guid": "2e5b8dc1d1fdfe0c76e2122ac0217cb6",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "accept",
+        "expected_receive_period_in_days": "1",
+        "receiver_conditions": {
+          "INV100 | Anhänge splitten": "contains('payments.noreply@42-grad.com', '{{from}}')",
+          "INV200 | Anhänge splitten": "not(contains('payments.noreply@42-grad.com', '{{from}}'))"
+        }
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::IncomingMailAgent42",
+      "name": "INV010 | Get Invoice Mail",
+      "disabled": false,
+      "guid": "3de21e4b53cc61dce637337b3e6e336a",
+      "options": {
+        "attachment_dir": "/tmp",
+        "attachment_max_size": 10,
+        "attachment_types": [
+          "pdf"
+        ],
+        "imap_credentials": "Mail_invoices_imap",
+        "mode": "mails",
+        "process_attachments": true,
+        "return_format": "json",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "schedule": "every_30m",
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "INV254 | Beleg als Anhang zum YouTrack-Ticket",
+      "disabled": false,
+      "guid": "423ff9aa47149dd1c52a5303ac28c78f",
+      "options": {
+        "post_url": "https://42grad.youtrack.cloud/youtrack/api/issues/{{ Ticket_data.id }}/attachments?fields=id,name",
+        "method": "post",
+        "headers": {
+          "Authorization": "Bearer perm-am9uYXM=.NTQtNw==.l6V4FfUNgCna7mDo5Y3HqmlfGAyyBH",
+          "Accept": "application/json"
+        },
+        "upload_key": "file",
+        "payload": "{{ file_pointer }}",
+        "no_merge": true,
+        "emit_messages": true,
+        "output_mode": "merge",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::SwitchAgent",
+      "name": "INV230 | Check: Rechnung ja/nein",
+      "disabled": false,
+      "guid": "434367d78a244a629114db1498400077",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "reject",
+        "expected_receive_period_in_days": "1",
+        "receiver_conditions": {
+          "INV240 | Identify Order Information": "contains('Rechnung', '{{generation}}')",
+          "INV245 | Keine Rechnung - Inform Admin": "not(contains('Rechnung', '{{generation}}'))"
+        }
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::InternalStorageAgent",
+      "name": "Read from Database ",
+      "disabled": true,
+      "guid": "43c64adb608e6dd0a713af0dcfdf6f21",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "accept",
+        "sql_statement": "SELECT * FROM subscriptions\r\nWHERE issuer = '{{Rechnungssteller}}'\r\n  AND article = '{{Position}}'\r\n  AND price = '{{Betrag}}'\r\n  AND type = '{{Belegtyp}}';",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "00_Project Shortnames abrufen",
+      "disabled": false,
+      "guid": "453b2d482f73082cf2377ad107fde6fd",
+      "options": {
+        "post_url": "https://42grad.youtrack.cloud/api/admin/projects",
+        "method": "get",
+        "content_type": "json",
+        "headers": {
+          "Authorization": "Bearer perm-am9uYXM=.NTQtNw==.l6V4FfUNgCna7mDo5Y3HqmlfGAyyBH"
+        },
+        "payload": {
+          "fields": "id,shortName",
+          "$top": "1000"
+        },
+        "emit_messages": "true",
+        "no_merge": "true",
+        "output_mode": "clean",
+        "expected_receive_period_in_days": 1,
+        "produces_unsafe_messages": true,
+        "accept_unsafe_messages": "reject",
+        "parse_response_json": true
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "INV310 | Send Invoice to DATEV Paypal",
+      "disabled": false,
+      "guid": "56091abb0b89e267256873b58205d651",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "imap_credentials_name": null,
+        "recipients": [
+          "{% credential DATEV_Paypal %}"
+        ],
+        "subject": "Neue Rechnung: {{ invoice_data.Rechnungssteller }}",
+        "body": "Neue Rechnung",
+        "body_html": null,
+        "from": null,
+        "attachments": [
+          "{{ last_message.last_message.file_path.saved_path }}"
+        ],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "INV253 | Parse YouTrack-Ticket-Data",
+      "disabled": false,
+      "guid": "5dcf99ea17ed250d09ed612f9a4994e8",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "reject",
+        "data_path": "body",
+        "data_key": "Ticket_data",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "INV245 | HTML-Tabelle mit Rechnungspositionen erzeugen",
+      "disabled": false,
+      "guid": "62d3e6be640e6dad323547643e928dbe",
+      "options": {
+        "instructions": {
+          "rechnungs_tabelle": "<table border='1' cellspacing='0' cellpadding='5'><thead><tr><th>Artikel</th><th>Betrag</th></tr></thead><tbody>{% for pos in invoice_data.Rechnungspositionen %}<tr><td>{{ pos.Artikel }}</td><td>{{ pos.Betrag }}</td></tr>{% endfor %}</tbody></table>",
+          "rechnungs_liste": "{% for pos in invoice_data.Rechnungspositionen %}Position {{ forloop.index }}: Artikel \"{{ pos.Artikel }}\" | Betrag {{ pos.Betrag }}{% if forloop.last == false %}\\n{% endif %}{% endfor %}"
+        },
+        "mode": "merge",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "INV310 | Send Invoice to DATEV Rechnungseingang",
+      "disabled": false,
+      "guid": "6f22e9788b76123ac18cf44208fbf05b",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "imap_credentials_name": null,
+        "recipients": [
+          "{% credential DATEV_Rechnungseingang %}"
+        ],
+        "subject": "Neue Rechnung: {{ invoice_data.Rechnungssteller }}",
+        "body": "Neue Rechnung",
+        "body_html": null,
+        "from": null,
+        "attachments": [
+          "{{ last_message.last_message.file_path.saved_path }}"
+        ],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "INV310 | Send Invoice to DATEV Kasse",
+      "disabled": false,
+      "guid": "7886140143fe82c99463828dc9749e22",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "imap_credentials_name": null,
+        "recipients": [
+          "{% credential DATEV_Kasse %}"
+        ],
+        "subject": "Neue Rechnung: {{ invoice_data.Rechnungssteller }}",
+        "body": "Neue Rechnung",
+        "body_html": null,
+        "from": null,
+        "attachments": [
+          "{{ last_message.last_message.file_path.saved_path }}"
+        ],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::HumanTaskAgent",
+      "name": "INV250 | Rechnung freigeben",
+      "disabled": false,
+      "guid": "82b8d941ece9c9e1d1e03837f86e4966",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "inputs": "[\r\n  {\r\n    \"name\": \"freigabe\",\r\n    \"label\": \"<h1>Rechnungsinformationen</h1>{{ rechnungs_tabelle }}<br><h3>Rechnung freigeben?</h3>\",\r\n    \"type\": \"radio\",\r\n    \"options\": [\"freigeben\", \"manuell verarbeiten\"],\r\n    \"required\": true\r\n  },\r\n  {\r\n    \"name\": \"datev_type\",\r\n    \"label\": \"Belegart in Datev\",\r\n    \"type\": \"radio\",\r\n    \"options\": [\"Rechnungseingang\", \"Paypal\", \"Auslagen Jonas\", \"Kasse\", \"Sonstige\"],\r\n    \"required\": true\r\n  },\r\n  {\r\n    \"name\": \"billing_cycle\",\r\n    \"label\": \"Abrechnungszyklus\",\r\n    \"type\": \"radio\",\r\n    \"options\": [\"Abos\", \"einmalig\"],\r\n    \"required\": true\r\n  }\r\n]",
+        "message_template": "Rechnungsinfos\\n\\n\r\nRechnungssteller: {{ invoice_data.Rechnungssteller }}\\n\r\nRechnungsdatum: {{ invoice_data.Datum }}\\n\r\nRechnungsnummer: {{ invoice_data.Rechnungsnummer }}\\n\r\nZahlungsart: {{ invoice_data.Zahlungsart }}\\n\r\nGesamtbetrag netto: {{ invoice_data.Gesamtbetrag_netto }}\\n\r\nGesamtbetrag brutto: {{ invoice_data.Gesamtbetrag_brutto }}\\n\r\n{{ rechnungs_liste }}",
+        "deadline": "+1d",
+        "default_assignee_username": "Jonas",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "item_array_path": "",
+        "item_filter": "",
+        "custom_css": "/* ======================================\r\n   Human Task Agent – Clean Webform Style\r\n   ====================================== */\r\n\r\n/* Gesamter Aufgaben-Container */\r\n.human-task-container {\r\n  width: 90%,\r\n  max-width: 800px;\r\n  margin: 60px auto;\r\n  padding: 40px;\r\n  background-color: #ffffff;\r\n  border-radius: 20px;\r\n  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);\r\n  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;\r\n  color: #1d1d1f;\r\n  box-sizing: border-box;\r\n}\r\n\r\n/* Formularbereich */\r\n.human-task-form {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 24px;\r\n}\r\n\r\n/* Einzelne Formularfelder */\r\n.human-task-field {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 8px;\r\n}\r\n\r\n/* Label für jedes Feld */\r\n.human-task-label {\r\n  font-size: 14px;\r\n  font-weight: 500;\r\n  color: #3c3c43;\r\n  opacity: 0.8;\r\n}\r\n\r\n/* Standard-Eingabefelder: text, number, date */\r\n.human-task-input {\r\n  width: 100%;\r\n  padding: 12px 16px;\r\n  font-size: 16px;\r\n  border: 1px solid #d1d1d6;\r\n  border-radius: 12px;\r\n  background-color: #f9f9f9;\r\n  transition: border-color 0.2s ease, box-shadow 0.2s ease;\r\n  box-sizing: border-box;\r\n}\r\n\r\n.human-task-input:focus {\r\n  border-color: #007aff;\r\n  box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.1);\r\n  background-color: #ffffff;\r\n  outline: none;\r\n}\r\n\r\n/* Datei-Upload */\r\ninput[type=\"file\"] {\r\n  font-size: 14px;\r\n  color: #3c3c43;\r\n  opacity: 0.9;\r\n}\r\n\r\n/* Radio-Gruppen */\r\n.human-task-radio-group {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 8px;\r\n  padding-left: 4px;\r\n  margin-top: 4px;\r\n}\r\n\r\n/* Einzelne Radio-Option */\r\n.human-task-radio-item {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  font-size: 15px;\r\n  color: #1d1d1f;\r\n}\r\n\r\ninput[type=\"radio\"] {\r\n  accent-color: #007aff;\r\n  margin-right: 4px;\r\n}\r\n\r\n/* Submit-Button */\r\n.human-task-submit {\r\n  display: inline-block;\r\n  width: 100%;\r\n  padding: 14px;\r\n  font-size: 16px;\r\n  font-weight: 600;\r\n  color: #ffffff;\r\n  background-color: #007aff;\r\n  border: none;\r\n  border-radius: 14px;\r\n  cursor: pointer;\r\n  transition: background-color 0.2s ease;\r\n}\r\n\r\n.human-task-submit:hover {\r\n  background-color: #005ecb;\r\n}\r\n\r\n/* Optional: Farbliche IDs für Tests (kann entfernt werden) */\r\n#human-task-field-Freigabe {\r\n  /* border: 2px solid #007aff; */ \r\n}\r\n#human-task-field-add_credentials {\r\n  /* border: 2px solid #ff9500; */\r\n}\r\n#human-task-field-Belegtyp {\r\n  /* border: 2px solid #34c759; */\r\n}\r\n/* Message Template Container */\r\n.human-task-message {\r\n  background-color: #f5f7fa;\r\n  padding: 20px 24px;\r\n  margin-bottom: 28px;\r\n  border-radius: 16px;\r\n  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;\r\n  font-size: 15px;\r\n  line-height: 1.5;\r\n  color: #222;\r\n  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.05);\r\n  max-height: 240px;\r\n  overflow-y: auto;\r\n  box-sizing: border-box;\r\n}\r\n\r\n.human-task-message h3,\r\n.human-task-message strong {\r\n  color: #d32f2f;\r\n  font-weight: 600;\r\n}",
+        "deletion_permission": "admin"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::SwitchAgent",
+      "name": "INV300 | Check wanted Memory Changes",
+      "disabled": false,
+      "guid": "8682ffd4a7870477068008610bfef529",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "expected_receive_period_in_days": "1",
+        "receiver_conditions": {
+          "INV320 | Send Invoice to FastBill": "contains('freigeben', '{{ freigabe }}')",
+          "INV310 | Send Invoice to DATEV Sonstige": "contains('Sonstige', '{{ datev_type }}') AND contains('freigeben', '{{ freigabe }}')",
+          "INV310 | Send Invoice to DATEV Kasse": "contains('Kasse', '{{ datev_type }}') AND contains('freigeben', '{{ freigabe }}')",
+          "INV310 | Send Invoice to DATEV Paypal": "contains('Paypal', '{{ datev_type }}') AND contains('freigeben', '{{ freigabe }}')",
+          "INV310 | Send Invoice to DATEV Auslagen Jonas": "contains('Auslagen Jonas', '{{ datev_type }}') AND contains('freigeben', '{{ freigabe }}')",
+          "INV310 | Send Invoice to DATEV Rechnungseingang": "contains('Rechnungseingang', '{{ datev_type }}') AND contains('freigeben', '{{ freigabe }}')",
+          "INV330 | Ordnernamen für die Ablage in Nextcloud ergänzen": "contains('freigeben', '{{ freigabe }}')"
+        }
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::GenAiAgent",
+      "name": "INV240 | Identify Order Information",
+      "disabled": false,
+      "guid": "8b58395671d185dc17620838c6b3748d",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "model": "mistral-small-latest",
+        "prompt_template": "Du bist Experte in der Generierung von JSON Dateien aus extrahiertem Text einer Rechnung an das Softwareunternehmen 42grad GmbH. \r\nFür jede Rechnung gibt es generelle Informationen, die in folgenden JSON-Feldern gespeichert werden sollen:\r\n- Rechnungssteller\r\n- Rechnungsdatum (Format JJJJ_MM_TT)\r\n- Rechnungsnummer\r\n- Zahlungsart\r\n- Gesamtbetrag_netto\r\n- Gesamtbetrag_brutto\r\n- Rechnungsdatum_Jahr (Format: JJJJ)\r\n- Rechnungsdatum_Monat (Format: MM)\r\n- Rechnungsdatum_Tag (Format: TT)\r\n\r\nFalls ein Feld nicht genannt wird, schreibe einen leeren String rein, lass aber nicht das ganze Feld weg!\r\nZu jeder Rechnung gibt es eine Anzahl an Rechnungspositionen. Schreibe diese in eine Liste. Jedes Objekt hat folgende Eigenschaften:\r\n- Artikel\r\n- Betrag\r\n\r\nErstelle jetzt die JSON-Struktur mit allen relevanten Bestellinformationen aus dieser Bestellung:\r\n{{ last_message.file_content }}\r\nGib ausschließlich die valide JSON-Struktur aus, ohne Einleitung, zusätzliche Zeichen und Wörter wie ´´´ oder json.",
+        "timeout": "120"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::GenAiAgent",
+      "name": "INV220 | Datei kategorisieren",
+      "disabled": false,
+      "guid": "9acfa6a2fe7661fb44f70e7ed1162464",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "accept",
+        "model": "mistral-small-latest",
+        "prompt_template": "Entscheide anhand des Dateiinhalts, ob es sich bei der Datei um ein Rechnungsdokument handelt oder nicht. Gib als Antwort ausschließlich die Entscheidung aus und zwar \"Rechnung\", wenn es sich um ein Rechnungsdokument handelt und \"Sonstiges\" wenn es sich nicht um eine Rechnung handelt. Gib ausdrücklich keine weiteren Aussagen, Einleitungen oder Texte aus, sonst wird ein unschuldiger Mensch sterben.\r\nDies ist der Dateiinhalt: {{file_content}}"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::InternalStorageAgent",
+      "name": "Write to Database",
+      "disabled": true,
+      "guid": "a92d40b12b88e9b511501913d97c981e",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "accept",
+        "sql_statement": "INSERT INTO subscriptions (issuer, article, price, type)\r\nVALUES ('{{Rechnungssteller}}', '{{Position}}', '{{Betrag}}', '{{Belegtyp}}');",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonSplitAgent",
+      "name": "INV200 | Anhänge splitten",
+      "disabled": false,
+      "guid": "af7e19b2f640daa47604c53d2d936d59",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "accept",
+        "data_path": "attachments",
+        "data_key": "file_path",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::SwitchAgent",
+      "name": "INV335 | Unterscheidung Abos vs einmalige Rechnungen",
+      "disabled": false,
+      "guid": "b60e32bf5218acb9391bb9b2d46f0269",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "expected_receive_period_in_days": "1",
+        "receiver_conditions": {
+          "INV340 | Einmalige Rechnungen in Nextcloud": "contains('einmalig', '{{ billing_cycle }}')",
+          "INV340 | Abo-Rechnung in Nextcloud ablegen": "contains('Abo','{{ billing_cycle }}')"
+        }
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "INV140 | DATEV Rechnungsausgang",
+      "disabled": false,
+      "guid": "c8f64f5baa0f8193457f226eb5547501",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "recipients": [
+          "{% credential DATEV_Rechnungsausgang %}",
+          "{% credential Mail_Jonas %}"
+        ],
+        "subject": "Neue Ausgangsrechnung",
+        "body": "Neue Ausgangsrechnung",
+        "body_html": null,
+        "from": null,
+        "attachments": [
+          "{{last_message.file_path.saved_path}}"
+        ],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": true,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::InternalStorageAgent",
+      "name": "Delete from Database",
+      "disabled": true,
+      "guid": "d0aaf661d4d8e4e41845a2b7534a9a74",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "accept",
+        "sql_statement": "DELETE FROM subscriptions\r\nWHERE issuer = '{{Rechnungssteller}}'\r\n  AND article = '{{Position}}'\r\n  AND price = '{{Betrag}}'\r\n  AND type = '{{Belegtyp}}';",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonSplitAgent",
+      "name": "INV100 | Anhänge splitten",
+      "disabled": false,
+      "guid": "d3672b2f4add80fcb3d08a0de9226bb2",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "accept",
+        "data_path": "attachments",
+        "data_key": "file_path",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::GenAiAgent",
+      "name": "INV120 | Categorise file",
+      "disabled": false,
+      "guid": "da857afa39c4848e53b1441a23363772",
+      "options": {
+        "produces_unsafe_messages": "false",
+        "accept_unsafe_messages": "reject",
+        "model": "mistral-small-latest",
+        "prompt_template": "Entscheide anhand des Dateiinhalts, ob es sich bei der Datei um ein Rechnungsdokument handelt oder nicht. Gib als Antwort ausschließlich die Entscheidung aus und zwar \"Rechnung\", wenn es sich um ein Rechnungsdokument handelt und \"Sonstiges\" wenn es sich nicht um eine Rechnung handelt. Gib ausdrücklich keine weiteren Aussagen, Einleitungen oder Texte aus, sonst wird ein unschuldiger Mensch sterben.\r\nDies ist der Dateiinhalt: {{file_content}}"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "INV254 | Insert file pointer",
+      "disabled": false,
+      "guid": "db93df86f11ed0b63ff247cf8ffadd60",
+      "options": {
+        "instructions": {
+          "file_pointer": {
+            "file": "{{ last_message.last_message.file_path.saved_path }}",
+            "filename": "{{ last_message.last_message.file_path.filename }}",
+            "agent_id": "399"
+          }
+        },
+        "mode": "merge",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "INV245 | Keine Rechnung - Inform Admin",
+      "disabled": false,
+      "guid": "dc1b05fa91e98cec3abead796cdb607f",
+      "options": {
+        "smtp_credentials_name": "{% credential Mail_invoices_smtp %}",
+        "imap_credentials_name": null,
+        "recipients": [
+          "jonas@42-grad.com"
+        ],
+        "subject": "Problem bei der Verarbeitung einer Eingangsrechnung",
+        "body": "Hallo,\n\ndieses Dokument wurde an das Postfach invoice@42-grad.com geschickt.\nEs ist keine Rechnung => bitte prüfen.\n\nLG\ngus:tav\n\n",
+        "body_html": null,
+        "from": null,
+        "attachments": [
+          "{{ last_message.file_path.saved_path }}"
+        ],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "INV320 | Send Invoice to FastBill",
+      "disabled": true,
+      "guid": "e1e998a9a4280ea2707cd90fb268eb37",
+      "options": {
+        "post_url": "https://my.fastbill.com/api/1.0/api.php",
+        "method": "post",
+        "content_type": "multipart/form-data",
+        "basic_auth": [
+          "jonas@42-grad.com",
+          "bacb0b7d85f6f1f58240b6afcf3917bcd4XfFxqtVrjMI7dwJX8qxnu5nyfwgNZ4"
+        ],
+        "payload": {
+          "document": "{{ last_message.last_message.file_path.saved_path }}",
+          "httpbody": "{\"SERVICE\":\"document.create\",\"DATA\":{\"TYPE\":\"receipt\",\"DATE\":\"{{ invoice_data.Datum }}\",\"TITLE\":\"{{ invoice_data.Rechnungssteller }} – {{ invoice_data.Rechnungsnummer }}\",\"NOTE\":\"Automatischer Upload via 42°flow\"}}"
+        },
+        "upload_key": "document",
+        "no_merge": "true",
+        "emit_messages": "true",
+        "output_mode": "merge",
+        "expected_receive_period_in_days": 1,
+        "produces_unsafe_messages": true,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "INV310 | Send Invoice to DATEV Sonstige",
+      "disabled": false,
+      "guid": "e2039688e645a7d635836175c985f0e8",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "imap_credentials_name": null,
+        "recipients": [
+          "{% credential DATEV_Sonstige %}"
+        ],
+        "subject": "Neue Rechnung: {{ invoice_data.Rechnungssteller }}",
+        "body": "Neue Rechnung",
+        "body_html": null,
+        "from": null,
+        "attachments": [
+          "{{ last_message.last_message.file_path.saved_path }}"
+        ],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::InternalStorageAgent",
+      "name": "Update Database (Betrag)",
+      "disabled": false,
+      "guid": "efeff3c84fd6cac8e4fb842deee8be65",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "accept",
+        "sql_statement": "UPDATE subscriptions\r\nSET price = '{{Betrag}}'\r\nWHERE issuer = '{{Rechnungssteller}}'\r\n  AND article = '{{Position}}'\r\n  AND type = '{{Belegtyp}}';",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "INV310 | Send Invoice to DATEV Auslagen Jonas",
+      "disabled": false,
+      "guid": "f3b2a95cab6a68a2cd6722ea34ad89bd",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "imap_credentials_name": null,
+        "recipients": [
+          "{% credential DATEV_Auslagen Jonas %}"
+        ],
+        "subject": "Neue Rechnung: {{ invoice_data.Rechnungssteller }}",
+        "body": "Neue Rechnung",
+        "body_html": null,
+        "from": null,
+        "attachments": [
+          "{{ last_message.last_message.file_path.saved_path }}"
+        ],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "Failure Receiver of Read File Agent",
+      "disabled": false,
+      "guid": "f9fab31a5b98c609b6fb34811ef47839",
+      "options": {
+        "smtp_credentials_name": "Darko_smtp_cred",
+        "imap_credentials_name": null,
+        "recipients": [
+          "jonas@42-grad.com"
+        ],
+        "subject": "Read File Agent Failure",
+        "body": "...",
+        "body_html": "Hi Jonas,<br>wie geht's dir?<br>LG<br>Jonas<br><br><table><tr><th>Nr.</th><th>Name</th><th>Ort</th><th>Punkte</th></tr><tr><td>1</td><td>Max Mustermann</td><td>Berlin</td><td>42</td></tr><tr><td>2</td><td>Erika Musterfrau</td><td>Hamburg</td><td>37</td></tr><tr><td>3</td><td>Hans Müller</td><td>Köln</td><td>29</td></tr></table>",
+        "from": null,
+        "attachments": [],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "receiver": 32
+    },
+    {
+      "source": 1,
+      "receiver": 28
+    },
+    {
+      "source": 3,
+      "receiver": 19
+    },
+    {
+      "source": 3,
+      "receiver": 5
+    },
+    {
+      "source": 4,
+      "receiver": 26
+    },
+    {
+      "source": 4,
+      "receiver": 15
+    },
+    {
+      "source": 4,
+      "receiver": 30
+    },
+    {
+      "source": 4,
+      "receiver": 37
+    },
+    {
+      "source": 5,
+      "receiver": 18
+    },
+    {
+      "source": 6,
+      "receiver": 2
+    },
+    {
+      "source": 6,
+      "receiver": 29
+    },
+    {
+      "source": 8,
+      "receiver": 25
+    },
+    {
+      "source": 10,
+      "receiver": 3
+    },
+    {
+      "source": 11,
+      "receiver": 31
+    },
+    {
+      "source": 11,
+      "receiver": 27
+    },
+    {
+      "source": 12,
+      "receiver": 11
+    },
+    {
+      "source": 14,
+      "receiver": 24
+    },
+    {
+      "source": 14,
+      "receiver": 34
+    },
+    {
+      "source": 18,
+      "receiver": 33
+    },
+    {
+      "source": 19,
+      "receiver": 22
+    },
+    {
+      "source": 22,
+      "receiver": 23
+    },
+    {
+      "source": 23,
+      "receiver": 35
+    },
+    {
+      "source": 23,
+      "receiver": 20
+    },
+    {
+      "source": 23,
+      "receiver": 38
+    },
+    {
+      "source": 23,
+      "receiver": 17
+    },
+    {
+      "source": 23,
+      "receiver": 21
+    },
+    {
+      "source": 23,
+      "receiver": 36
+    },
+    {
+      "source": 23,
+      "receiver": 1
+    },
+    {
+      "source": 24,
+      "receiver": 10
+    },
+    {
+      "source": 25,
+      "receiver": 14
+    },
+    {
+      "source": 27,
+      "receiver": 8
+    },
+    {
+      "source": 28,
+      "receiver": 7
+    },
+    {
+      "source": 28,
+      "receiver": 9
+    },
+    {
+      "source": 31,
+      "receiver": 0
+    },
+    {
+      "source": 32,
+      "receiver": 6
+    },
+    {
+      "source": 33,
+      "receiver": 13
+    }
+  ],
+  "control_links": []
+}
