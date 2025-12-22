@@ -1,0 +1,518 @@
+{
+  "schema_version": 1,
+  "name": "File-Handling-Test",
+  "description": "No description provided",
+  "guid": "8177262f9ea7f531c9141427559647d1",
+  "tag_fg_color": "#ffffff",
+  "tag_bg_color": "#5bc0de",
+  "icon": "adjust",
+  "exported_at": "2025-12-22T08:07:15Z",
+  "agents": [
+    {
+      "type": "Agents::NextcloudMonitorAgent",
+      "name": "010 Nextcloud beobachten",
+      "disabled": false,
+      "guid": "0001aa9ef2177edd38159e7e948b6d45",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "nextcloud_credentials": "nextcloud_credential_invoice",
+        "path": "/Documents/42grad/Entwicklung/Qualitätssicherung/Workflows-to-be-tested/Seperate_File_Handling/Input/",
+        "regex": ".*",
+        "include_files_radio": "true",
+        "include_files": "true",
+        "include_directories_radio": "false",
+        "include_directories": "false",
+        "expected_update_period_in_days": "1"
+      },
+      "schedule": "every_1m",
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::DocConverterAgent",
+      "name": "210 | Document Converter",
+      "disabled": false,
+      "guid": "132563a99eb498ba414177ddc33aee84",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "keep_message_radio": "true",
+        "keep_message": true,
+        "format_from": "pdf",
+        "format_to": "markdown",
+        "converter_options": "--standalone"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PDFManipulationAgent",
+      "name": "0020 Split PDF",
+      "disabled": false,
+      "guid": "181a750693969c79a953f114009caee7",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "keep_message_radio": "true",
+        "keep_message": true,
+        "output_dir": "Jonas.pdf",
+        "action": "split",
+        "file_path": "{{ file_pointer.file }}",
+        "file_paths": "",
+        "pages_per_file": "2"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ExcelReaderAgent",
+      "name": "070 | Excel-Read",
+      "disabled": false,
+      "guid": "1faa59ff7c8ceef1d5722aae8aed3b3f",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "file_path": "{{ output_path }}",
+        "sheet_name": "Sheet2",
+        "cells": "A1",
+        "range": "",
+        "output_key": "data",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "output_mode": "merge"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "030 Create local_path",
+      "disabled": false,
+      "guid": "27014196c80e926fefa2af4c85a9f220",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "instructions": {
+          "local_path": "{% if item.saved_path %}{{ item.saved_path }}{% elsif file_path %}{{ file_path }}{% else %}{{item}}{% endif %}"
+        },
+        "matchers": [],
+        "mode": "merge"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ManualMessageAgent",
+      "name": "00 Start Human Task",
+      "disabled": false,
+      "guid": "484e566b9a4af53ae148b6822d048fe1",
+      "options": {
+        "no options": "are needed",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ReadFileAgent",
+      "name": "040 Read File",
+      "disabled": false,
+      "guid": "54d25b704b66ddba8d0762bff964064d",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "data_key": "file_content",
+        "keep_message_radio": "true",
+        "keep_message": true,
+        "file_key": "local_path",
+        "simplify_radio": "false",
+        "simplify": false,
+        "open_timeout": 120,
+        "read_timeout": 600
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MicrosoftGraphEmailAgent",
+      "name": "010 Microsoft Graph Email Agent",
+      "disabled": false,
+      "guid": "723a088125085093e050826a51464494",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "client_id": "{% credential Liefer_client_id %}",
+        "client_secret": "{% credential Liefer_client_secret %}",
+        "tenant_id": "{% credential Liefer_tenant_id %}",
+        "credential_type": "password",
+        "username": "{% credential Liefer_email %}",
+        "password": "yqcWxx9vM48QM4LOOF!",
+        "user_id": "{% credential Liefer_email %}",
+        "shared_mailbox": "",
+        "delegated_refresh_token": "",
+        "delegated_access_token": "",
+        "delegated_scopes": "offline_access https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/Mail.Send",
+        "delegated_redirect_uri": "",
+        "delegated_use_user_id_radio": "false",
+        "delegated_use_user_id": false,
+        "recipients": [],
+        "subject": "Hello from ActiveWorkflow",
+        "body": "This is a test email",
+        "attachments": [],
+        "expected_receive_period_in_days": "1",
+        "fetch_limit": 1,
+        "unread_only_radio": "false",
+        "unread_only": false,
+        "received_since": "",
+        "mode": "mails",
+        "include_child_folders_radio": "false",
+        "include_child_folders": false,
+        "mailbox_max_depth": 3
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "015 add workflow_run_id to message",
+      "disabled": false,
+      "guid": "8dfe75ecb49a7ead32e629d49ae509e4",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "instructions": {
+          "message": "workflow_run_id added"
+        },
+        "matchers": [],
+        "mode": "merge"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::NextcloudFileManagerAgent",
+      "name": "020 | Datei aus Nextcloud holen",
+      "disabled": false,
+      "guid": "96046de011bf0abe3cb02b1f2983016e",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "action": "get",
+        "nextcloud_credentials": "nextcloud_credential_invoice",
+        "file_key": "",
+        "dav_file_key": "",
+        "file_path": "/tmp/nextcloud_{{ workflow_run_id }}.pdf",
+        "dav_path": "Documents/42grad/Entwicklung/Qualitätssicherung/Workflows-to-be-tested/Seperate_File_Handling/Input/{{name}}",
+        "keep_message_radio": "true",
+        "keep_message": true,
+        "allow_message_override_radio": "true",
+        "allow_message_override": true
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::WebFormAgent",
+      "name": "0010 Upload Multi-Page PDF",
+      "disabled": false,
+      "guid": "a8473f71db3192edbcc747458b5da3f7",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "secret": "formsecret",
+        "form_fields": "[{\"name\":\"file\",\"label\":\"Nachricht\",\"type\":\"file\"}]",
+        "response_text": "Form received",
+        "custom_css": "",
+        "accepted_files_types": ""
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "Failure E-Mail",
+      "disabled": false,
+      "guid": "b0d102c7511e14bc7a8f12c84a7138bc",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "smtp_credentials_name": "demo_smtp",
+        "imap_credentials_name": "",
+        "recipients": [
+          "jonas@42-grad.com"
+        ],
+        "subject": "Test",
+        "body": "Fehler passiert",
+        "body_html": "",
+        "from": "",
+        "attachments": [],
+        "sent_folder": "Sent",
+        "keep_message_radio": "true",
+        "keep_message": true,
+        "halt_on_error_radio": "false",
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::WordCreatorAgent",
+      "name": "080 | Word-Dokument erstellen",
+      "disabled": false,
+      "guid": "b2e02963b6228b381b3316639dcac296",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "filename_pattern": "Word_{{workflow_run_id}}.docx",
+        "template_path": "",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "document_structure": "{\"blocks\":[{\"type\":\"paragraph\",\"runs\":[{\"text\":\"data\"}]}]}"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::NextcloudFileManagerAgent",
+      "name": "085 | Docx in Nextcloud ablegen",
+      "disabled": false,
+      "guid": "b65dea95c268998edb79eea4d5cf790f",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "action": "save",
+        "nextcloud_credentials": "nextcloud_credential_invoice",
+        "file_key": "output_path",
+        "dav_file_key": "",
+        "file_path": "",
+        "dav_path": "/Documents/42grad/Entwicklung/Qualitätssicherung/Workflows-to-be-tested/Seperate_File_Handling/Word_{{ workflow_run_id }}.docx",
+        "keep_message_radio": "true",
+        "keep_message": true,
+        "allow_message_override_radio": "true",
+        "allow_message_override": true
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ExcelCreatorAgent",
+      "name": "050 Excel Creator",
+      "disabled": false,
+      "guid": "ba2c7eaa4ba4dd21e02102e01e980847",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "filename_pattern": "test-file_{{workflow_run_id}}.xlsx",
+        "template_path": "",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "data_mapping": "{\r\n  \"Sheet1\": {\r\n    \"A1\": \"Workflow Run ID\",\r\n    \"B1\": \"{{workflow_run_id}}\"\r\n}\r\n}",
+        "append_rows": ""
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PowerpointCreatorAgent",
+      "name": "090 | Create PPT",
+      "disabled": false,
+      "guid": "c26d36fd13017aabfad5791dd5ca4638",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "filename_pattern": "PPT_{{ workflow_run_id }}.pptx",
+        "template_path": "",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "powerpoint_mapping": [
+          {
+            "type": "textual",
+            "title": "Test",
+            "content": [
+              "{{data}}"
+            ]
+          }
+        ]
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonSplitAgent",
+      "name": "020 JSON Split",
+      "disabled": false,
+      "guid": "c826204934b5e901bb3dfacce3b8bc8e",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "data_path": "attachments",
+        "data_key": "item",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::WebFormAgent",
+      "name": "010 Web Form Agent",
+      "disabled": false,
+      "guid": "d3548ed42e38ddea9ce4bb6ccfbc9a3e",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "secret": "formsecret",
+        "form_fields": "[{\"name\":\"attachments\",\"label\":\"upload here\",\"type\":\"file\"}]",
+        "response_text": "Form received",
+        "custom_css": "",
+        "accepted_files_types": ""
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ExcelCreatorAgent",
+      "name": "060 Excel Creator (2)",
+      "disabled": false,
+      "guid": "d5419d0e3f7f7869bb6dc8173f83575e",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "filename_pattern": "test-file_{{workflow_run_id}}.xlsx",
+        "template_path": "{{ output_path }}",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "data_mapping": "{\r\n  \"Sheet2\": {\r\n    \"A1\": \"{{file_content}}\"\r\n}\r\n}",
+        "append_rows": ""
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::NextcloudFileManagerAgent",
+      "name": "095 | PPT in Nextcloud ablegen",
+      "disabled": false,
+      "guid": "f8bf51e62ea74bff3178e78cc925fd4c",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "action": "save",
+        "nextcloud_credentials": "nextcloud_credential_invoice",
+        "file_key": "output_path",
+        "dav_file_key": "",
+        "file_path": "",
+        "dav_path": "/Documents/42grad/Entwicklung/Qualitätssicherung/Workflows-to-be-tested/PPT_{{ workflow_run_id }}.pptx",
+        "keep_message_radio": "true",
+        "keep_message": true,
+        "allow_message_override_radio": "true",
+        "allow_message_override": true
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::HumanTaskAgent",
+      "name": "010 Human Task Agent",
+      "disabled": false,
+      "guid": "f987f856d56c670a1b742d5def815693",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "inputs": "[\r\n  {\r\n    \"type\": \"file\",\r\n    \"name\": \"local_path\",\r\n    \"label\": \"upload here\",\r\n    \"required\": true\r\n  }\r\n]",
+        "message_template": "Bitte überprüfen Sie die Aufgabe",
+        "deadline": "+1d",
+        "default_assignee_username": "Jonas",
+        "keep_message_radio": "false",
+        "keep_message": false,
+        "item_array_path": "",
+        "item_filter": "",
+        "custom_css": "",
+        "deletion_permission": "disabled"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::IncomingMailAgent42",
+      "name": "010 Incoming Mail Agent",
+      "disabled": false,
+      "guid": "fd5eb7f25766f2873909ca33066459b1",
+      "options": {
+        "attachment_max_size": 10,
+        "attachment_types": [
+          "pdf",
+          "docx",
+          "txt"
+        ],
+        "imap_credentials": "demo_imap",
+        "mode": "mails",
+        "process_attachments": true,
+        "return_format": "json",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "receiver": 8
+    },
+    {
+      "source": 3,
+      "receiver": 12
+    },
+    {
+      "source": 4,
+      "receiver": 6
+    },
+    {
+      "source": 5,
+      "receiver": 20
+    },
+    {
+      "source": 6,
+      "receiver": 14
+    },
+    {
+      "source": 7,
+      "receiver": 16
+    },
+    {
+      "source": 8,
+      "receiver": 9
+    },
+    {
+      "source": 9,
+      "receiver": 4
+    },
+    {
+      "source": 10,
+      "receiver": 2
+    },
+    {
+      "source": 12,
+      "receiver": 15
+    },
+    {
+      "source": 12,
+      "receiver": 13
+    },
+    {
+      "source": 14,
+      "receiver": 18
+    },
+    {
+      "source": 15,
+      "receiver": 19
+    },
+    {
+      "source": 16,
+      "receiver": 4
+    },
+    {
+      "source": 17,
+      "receiver": 1
+    },
+    {
+      "source": 17,
+      "receiver": 16
+    },
+    {
+      "source": 18,
+      "receiver": 3
+    },
+    {
+      "source": 20,
+      "receiver": 6
+    },
+    {
+      "source": 21,
+      "receiver": 16
+    }
+  ],
+  "control_links": []
+}
