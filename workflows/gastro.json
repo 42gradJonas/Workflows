@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "name": "Gastro-Workflow",
+  "description": "No description provided",
+  "guid": "b382facbeed38a3acf61f3e81b6dd345",
+  "tag_fg_color": "#ffffff",
+  "tag_bg_color": "#5bc0de",
+  "icon": "adjust",
+  "exported_at": "2025-12-22T08:03:52Z",
+  "agents": [
+    {
+      "type": "Agents::ReadFileAgent",
+      "name": "Extract Content",
+      "disabled": false,
+      "guid": "05b1d68d5c039bd3672f21bd87622a41",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "data_key": "file_content",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "file_key": "invoice",
+        "simplify_radio": "false",
+        "simplify": "false",
+        "open_timeout": "120",
+        "read_timeout": "600"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "E-Mail | Deutsche IBAN",
+      "disabled": false,
+      "guid": "0fcd0d84b6eebadc51359777ea3272fc",
+      "options": {
+        "smtp_credentials_name": "demo_smtp",
+        "imap_credentials_name": null,
+        "recipients": [
+          "jonas@42-grad.com"
+        ],
+        "subject": "Rechnung von {{ data.Rechnungssteller }}",
+        "body": "Hallo,\n\nhier ist eine Rechnung von: {{ data.Rechnungssteller }}\n\n",
+        "body_html": null,
+        "from": null,
+        "attachments": [
+          "{{last_message.invoice}}"
+        ],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": true,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "create invoice Key",
+      "disabled": false,
+      "guid": "7f8a2d197052446cb10134e9161350a2",
+      "options": {
+        "instructions": {
+          "invoice": "{{file_path.saved_path}}"
+        },
+        "mode": "merge",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::SwitchAgent",
+      "name": "Switch",
+      "disabled": false,
+      "guid": "836965e7a37fc873f0c9d5328e49b276",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "expected_receive_period_in_days": "1",
+        "receiver_conditions": {
+          "E-Mail | Deutsche IBAN": "contains('DE', '{{ data.IBAN }}')",
+          "E-Mail | Rechnung ausländische IBAN": "not(contains('DE', '{{ data.IBAN }}'))"
+        }
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "Message",
+      "disabled": false,
+      "guid": "8566d209df41652ee9f5dad5f9941f59",
+      "options": {
+        "instructions": {
+          "clean_json": "{{clean_json}}"
+        },
+        "matchers": [
+          {
+            "path": "{{generation}}",
+            "regexp": "```json\\n(?<clean_json>{[\\s\\S]*?})\\n```"
+          },
+          {
+            "path": "{{generation}}",
+            "regexp": "```\\n(?<clean_json>{[\\s\\S]*?})\\n```"
+          },
+          {
+            "path": "{{generation}}",
+            "regexp": "(?<clean_json>{[\\s\\S]*})"
+          }
+        ],
+        "mode": "merge",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::IncomingMailAgent42",
+      "name": "Incoming Mail",
+      "disabled": false,
+      "guid": "a9cf91941d42be0546d161f9af73b2cd",
+      "options": {
+        "attachment_dir": "/tmp",
+        "attachment_max_size": 10,
+        "attachment_types": [
+          "pdf"
+        ],
+        "imap_credentials": "demo_imap",
+        "mode": "mails",
+        "process_attachments": true,
+        "return_format": "json",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "E-Mail | Rechnung ausländische IBAN",
+      "disabled": false,
+      "guid": "af0ce95a2d5d977b146cee80bc1fbe92",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "imap_credentials_name": null,
+        "recipients": [
+          "jonas@42-grad.com"
+        ],
+        "subject": "Rechnung von {{ data.Rechnungssteller }} | ACHTUNG: Ausländische IBAN!!",
+        "body": "Hallo,\n\nhier ist eine Rechnung von: {{ data.Rechnungssteller }}\n\nACHTUNG!! In der Rechnung ist eine ausländische IBAN angegeben!\nDas kann darauf hindeuten, dass es sich um eine gefälschte Rechnung handelt!\nBitte mit Bedacht prüfen, die Rechnung hier melden: \n\n",
+        "body_html": null,
+        "from": null,
+        "attachments": [
+          "{{last_message.invoice}}"
+        ],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "parse",
+      "disabled": false,
+      "guid": "afe8d210a4f9fb7d820d7b195761213c",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "data_path": "clean_json",
+        "data_key": "data",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonSplitAgent",
+      "name": "Split Attachments",
+      "disabled": false,
+      "guid": "bbd59977268b828dd4e61ba629bb150e",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "data_path": "attachments",
+        "data_key": "file_path",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::GenAiAgent",
+      "name": "GenAI",
+      "disabled": false,
+      "guid": "c5a7c4642e77aa3a6f51b9c8aa8ef4d1",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "model": "mistral-small-latest",
+        "prompt_template": "Du bist Experte in der Generierung von JSON Dateien aus extrahiertem Text einer Rechnung. \r\nFür jede Rechnung gibt es generelle Informationen, die in folgenden JSON-Feldern gespeichert werden sollen:\r\n- Rechnungssteller\r\n- Rechnungsempfänger\r\n- IBAN (Zieladresse zur Überweisung des Rechnungsbertrags)\r\n- Datum\r\n- Rechnungsnummer\r\n- Zahlungsart\r\n- Gesamtbetrag_netto\r\n- Gesamtbetrag_brutto\r\n\r\nFalls ein Feld nicht genannt wird, schreibe einen leeren String rein, lass aber nicht das ganze Feld weg!\r\nZu jeder Rechnung gibt es eine Anzahl an Rechnungspositionen. Schreibe diese in eine Liste. Jedes Objekt hat folgende Eigenschaften:\r\n- Artikel\r\n- Betrag\r\n\r\nErstelle jetzt die JSON-Struktur mit allen relevanten Bestellinformationen aus dieser Bestellung:\r\n{{ file_content }}\r\nGib ausschließlich die valide JSON-Struktur aus, ohne Einleitung, zusätzliche Zeichen und Wörter wie ´´´ oder json."
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::WebFormAgent",
+      "name": "Upload Rechnung",
+      "disabled": false,
+      "guid": "f29b0c36680fce31d5b5b06ee613fba6",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "secret": "formsecret",
+        "form_fields": "[{\"name\":\"invoice\",\"label\":\"Upload Invoice\",\"type\":\"file\"}]",
+        "response_text": "Form received"
+      },
+      "keep_messages_for": 0
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "receiver": 9
+    },
+    {
+      "source": 2,
+      "receiver": 0
+    },
+    {
+      "source": 3,
+      "receiver": 6
+    },
+    {
+      "source": 3,
+      "receiver": 1
+    },
+    {
+      "source": 4,
+      "receiver": 7
+    },
+    {
+      "source": 5,
+      "receiver": 8
+    },
+    {
+      "source": 7,
+      "receiver": 3
+    },
+    {
+      "source": 8,
+      "receiver": 2
+    },
+    {
+      "source": 9,
+      "receiver": 4
+    },
+    {
+      "source": 10,
+      "receiver": 0
+    }
+  ],
+  "control_links": []
+}
