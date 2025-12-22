@@ -1,0 +1,433 @@
+{
+  "schema_version": 1,
+  "name": "Lead-Import",
+  "description": "No description provided",
+  "guid": "0a3f3e1f2623d93740e7d05832022fd3",
+  "tag_fg_color": "#ffffff",
+  "tag_bg_color": "#5bc0de",
+  "icon": "adjust",
+  "exported_at": "2025-12-22T08:05:59Z",
+  "agents": [
+    {
+      "type": "Agents::TriggerAgent",
+      "name": "L10b - Person's name exists NO",
+      "disabled": false,
+      "guid": "0248f5cc1c8fda5ffb7251c5ba59a113",
+      "options": {
+        "expected_receive_period_in_days": "1",
+        "keep_message": "true",
+        "rules": [
+          {
+            "type": "regex",
+            "path": "body",
+            "value": "\"items\":\\[\\]"
+          }
+        ],
+        "message": "Kein Kontakt gefunden!"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::TriggerAgent",
+      "name": "L04b1 - Check generated Content YES",
+      "disabled": false,
+      "guid": "1029a198c0204afbdc598b36ddfbf6a1",
+      "options": {
+        "expected_receive_period_in_days": "2",
+        "keep_message": "true",
+        "timezone": "Berlin",
+        "date_format": "%a, %d.%m.%y %H:%M",
+        "append_timezone": false,
+        "timezone_format": " %Z",
+        "rules": [
+          {
+            "type": "!regex",
+            "path": "payload.generation",
+            "value": "```"
+          }
+        ],
+        "message": "Keine Markdown-Zeichen gefunden."
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::DigestAgent",
+      "name": "L07 - Collect all data",
+      "disabled": false,
+      "guid": "15b5cca1c70f216e8f8e05f77bdc90c8",
+      "options": {
+        "message": "{\r\n  \"contact\": {{ messages | map: \"data\" | where_exp: \"m\", \"m.contact_name\" | first | to_json }},\r\n  \"organization\": {{ messages | map: \"data\" | where_exp: \"m\", \"m.organization_id\" | first | to_json }}\r\n}",
+        "expected_receive_period_in_days": "2",
+        "retained_messages": "0"
+      },
+      "schedule": "6h",
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonSplitAgent",
+      "name": "L02 - Attachment names",
+      "disabled": false,
+      "guid": "171a911ed9f2a73032927a57fbe7b9de",
+      "options": {
+        "data_path": "attachments",
+        "data_key": "file_path"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::GenAiAgent",
+      "name": "L04 - Process file content",
+      "disabled": false,
+      "guid": "2077ab72e61f48d51c1492a8b4a69262",
+      "options": {
+        "model": "mistral-small-latest",
+        "prompt_template": "Hier ist der Inhalt einer Visitenkarte:\n\n{{file_content}}\n\nBitte extrahiere die Informationen über die Person und das Unternehmen und gib ausschließlich ein valides JSON-Objekt zurück. Verwende exakt diese Keys: contact_name (für den Namen der Person), title (falls die Person einen Titel wie Dr., Prof. hat), contact_email (für die E-Mail-Adresse), position (Stellenbezeichnung), phone (für eine Festnetz-Nummer), mobile (für eine Mobil-Nummer), address (die Unternehmens-Anschrift), company_name (vollständiger Name des Unternehmens). Entferne alle Kürzel wie 'T', 'Tel.', 'M', 'Mobil' oder ähnliche aus den Telefonnummern, es muss aber unbedingt ein ‚+‘ vor den Telefonnummern stehen! Wenn Informationen fehlen, gib leere Strings zurück. Gib nur das JSON ohne Erklärungen, ohne Text, ohne Markdown, ohne ```json aus, sonst wird ein unschuldiger Mensch sterben!"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "L05 - Check CRM 4 Company",
+      "disabled": false,
+      "guid": "2223483a1b7c83bc1fbe0c130ae49d67",
+      "options": {
+        "post_url": "https://api.pipedrive.com/v1/organizations/search?term={{data.company_name | uri_escape}}&api_token=4408217068471a25ee3acc02f5cef5766aab49d6",
+        "expected_receive_period_in_days": "1",
+        "content_type": "json",
+        "method": "get",
+        "payload": {},
+        "headers": {},
+        "emit_messages": "true",
+        "no_merge": "true",
+        "output_mode": "merge"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "L06a2 - Create Company JSON",
+      "disabled": false,
+      "guid": "37746a3d8cb3acbccea72bbe4fc6ba7d",
+      "options": {
+        "data_path": "body",
+        "data_key": "parsed_json"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::TriggerAgent",
+      "name": "L10a - Person's name exists YES",
+      "disabled": false,
+      "guid": "465d7a1ad0c541aecf7a31666cd11d27",
+      "options": {
+        "expected_receive_period_in_days": "1",
+        "keep_message": "true",
+        "rules": [
+          {
+            "type": "regex",
+            "path": "body",
+            "value": "\"items\":\\[\\{"
+          }
+        ],
+        "message": "Kontakt gefunden!"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::TriggerAgent",
+      "name": "L04a1 - Check generated Content NO",
+      "disabled": false,
+      "guid": "57710ef1a954f39045ba8e2261d9af45",
+      "options": {
+        "expected_receive_period_in_days": "2",
+        "keep_message": "true",
+        "timezone": "Berlin",
+        "date_format": "%a, %d.%m.%y %H:%M",
+        "append_timezone": false,
+        "timezone_format": " %Z",
+        "rules": [
+          {
+            "type": "regex",
+            "path": "payload.generation",
+            "value": "```"
+          }
+        ],
+        "message": "Markdown-Zeichen wurden gefunden."
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::SwitchAgent",
+      "name": "L040 - Switch",
+      "disabled": false,
+      "guid": "7238f148fa62a0dcf71a5ff0b7cd8fb3",
+      "options": {
+        "expected_receive_period_in_days": "2",
+        "receiver_conditions": {
+          "L04a2 - Format generated Content": "contains('```', '{{generation}}')",
+          "L04b2 - Create JSON": "not (contains('```', '{{generation}}'))"
+        }
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "L09 - Check CRM 4 Person's name",
+      "disabled": false,
+      "guid": "838d06db6865846406dbc9e2030d4304",
+      "options": {
+        "post_url": "https://api.pipedrive.com/v1/persons/search?term={{ name | uri_escape }}&api_token=4408217068471a25ee3acc02f5cef5766aab49d6",
+        "expected_receive_period_in_days": "1",
+        "content_type": "json",
+        "method": "get",
+        "payload": {},
+        "headers": {},
+        "emit_messages": true,
+        "no_merge": false,
+        "output_mode": "merge"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "L10a1 - Create Contact JSON",
+      "disabled": false,
+      "guid": "8bcccd03b8a447a430f82f82db2878b0",
+      "options": {
+        "data_path": "body",
+        "data_key": "parsed_json"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "L06b2 - Company 2 CRM",
+      "disabled": false,
+      "guid": "8dc2eeb75556a8a5639a9f5d93e3c87f",
+      "options": {
+        "post_url": "https://api.pipedrive.com/v1/organizations?api_token=4408217068471a25ee3acc02f5cef5766aab49d6",
+        "expected_receive_period_in_days": "1",
+        "content_type": "json",
+        "method": "post",
+        "payload": {
+          "name": "{{ data.company_name }}",
+          "address": "{{ data.address }}",
+          "owner_id": null
+        },
+        "headers": {},
+        "emit_messages": true,
+        "no_merge": false,
+        "output_mode": "merge"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ManualMessageAgent",
+      "name": "ManualMessage 780",
+      "disabled": false,
+      "guid": "9f385a4651a077425d4e5270b0acdbdf",
+      "options": {
+        "no options": "are needed"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "L04b2 - Create JSON",
+      "disabled": false,
+      "guid": "9f76facaf9d929cb366f066cfdbd4296",
+      "options": {
+        "data_path": "payload.generation",
+        "data_key": "data"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::IncomingMailAgent42",
+      "name": "L01 - Check Mails",
+      "disabled": false,
+      "guid": "a63ef17ae33607abef796e885fdf9b8a",
+      "options": {
+        "attachment_dir": "/tmp",
+        "attachment_max_size": 10,
+        "attachment_types": [
+          "pdf"
+        ],
+        "imap_credentials": "imap_cred",
+        "process_attachments": true,
+        "return_format": "json"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::TriggerAgent",
+      "name": "L06b1 - Company exists NO",
+      "disabled": false,
+      "guid": "b4e9a3f07630dd5bf95d34e7cf07f53f",
+      "options": {
+        "expected_receive_period_in_days": "2",
+        "keep_message": "true",
+        "rules": [
+          {
+            "type": "regex",
+            "path": "body",
+            "value": "\"items\":\\[\\]"
+          }
+        ],
+        "message": "Firma wurde nicht gefunden."
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::TriggerAgent",
+      "name": "L06a1 - Company exists YES",
+      "disabled": false,
+      "guid": "c70025d333c846c05dbb5722e97a7d19",
+      "options": {
+        "expected_receive_period_in_days": "2",
+        "keep_message": "true",
+        "rules": [
+          {
+            "type": "regex",
+            "path": "body",
+            "value": "\"items\":\\[\\{"
+          }
+        ],
+        "message": "YES"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "L10 - Prep Contact Data",
+      "disabled": false,
+      "guid": "ca15c8197511539dbc99a4dbcd572947",
+      "options": {
+        "instructions": {
+          "name": "{{ name }}",
+          "email": "{{ email }}",
+          "org_id": "{{ org_id }}",
+          "job_title": "{{ position }}",
+          "phones": [
+            {
+              "label": "work",
+              "value": "{{ phone }}",
+              "primary": true
+            },
+            {
+              "label": "mobile",
+              "value": "{{ mobile }}",
+              "primary": false
+            }
+          ]
+        },
+        "matchers": [],
+        "mode": "clean"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::DigestAgent",
+      "name": "L10a2 - Collect Data 4 Email",
+      "disabled": false,
+      "guid": "ccf81d1b6fe05f5291a7a5eb14a8e79e",
+      "options": {
+        "message": "{\r\n  \"contact\": {{ messages | map: \"data\" | where_exp: \"m\", \"m.contact_name\" | first | to_json }},\r\n  \"organization\": {{ messages | map: \"data\" | where_exp: \"m\", \"m.organization_id\" | first | to_json }}\r\n}",
+        "expected_receive_period_in_days": "2",
+        "retained_messages": "0"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "L04a3 - Create JSON",
+      "disabled": false,
+      "guid": "d8980445b0566ebecb17ec8b9d126ce1",
+      "options": {
+        "data_path": "clean_json",
+        "data_key": "data"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "L08 - Prepare Message",
+      "disabled": false,
+      "guid": "df09f21c328ea60f93fd518d937a6d50",
+      "options": {
+        "instructions": {
+          "name": "{{ messages[1].data.contact_name }}",
+          "email": "{{ messages[1].data.contact_email }}",
+          "phone": "{{ messages[1].data.phone }}",
+          "mobile": "{{ messages[1].data.mobile }}",
+          "position": "{{ messages[1].data.position }}",
+          "address": "{{ messages[1].data.address }}",
+          "org_id": "{{ messages[0].parsed_json.data.items[0].item.id }}",
+          "company_name": "{{ messages[1].data.company_name }}"
+        },
+        "mode": "clean"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ReadFileAgent",
+      "name": "L03 - Extract Content",
+      "disabled": false,
+      "guid": "eb2f63ab28b114204879a20375c1b0dc",
+      "options": {
+        "data_key": "file_content",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "file_key": "file_path.saved_path",
+        "simplify_radio": "false",
+        "simplify": "false"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "L04a2 - Format generated Content",
+      "disabled": false,
+      "guid": "fdf78945f3ba0115f74d67953b8a49f6",
+      "options": {
+        "instructions": {
+          "clean_json": "{{ payload.generation | remove: '```' }}"
+        },
+        "matchers": [],
+        "mode": "clean"
+      },
+      "keep_messages_for": 0
+    }
+  ],
+  "links": [
+    {
+      "source": 3,
+      "receiver": 22
+    },
+    {
+      "source": 9,
+      "receiver": 23
+    },
+    {
+      "source": 9,
+      "receiver": 14
+    },
+    {
+      "source": 13,
+      "receiver": 9
+    },
+    {
+      "source": 13,
+      "receiver": 8
+    },
+    {
+      "source": 15,
+      "receiver": 3
+    },
+    {
+      "source": 22,
+      "receiver": 4
+    }
+  ],
+  "control_links": []
+}
