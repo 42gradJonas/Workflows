@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "name": "Google-Bewertungs-Beantworter",
+  "description": "Erfasst Google-Bewertungen, formuliert Antworten und schlägt diese dem Kundenmanager vor",
+  "guid": "cbba1928d76fa959a86d2bcb11163175",
+  "tag_fg_color": "#ffffff",
+  "tag_bg_color": "#5bc0de",
+  "icon": "adjust",
+  "exported_at": "2025-12-22T08:04:49Z",
+  "agents": [
+    {
+      "type": "Agents::WebFormAgent",
+      "name": "Cred010 | Daten für Credentials abfragen (Name, Firma, E-Mail-Adresse)",
+      "disabled": false,
+      "guid": "03eda1ce44a5ce17fcd5f5eeb62e6977",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "secret": "get_cred",
+        "form_fields": "[\r\n  {\r\n    \"name\": \"name\",\r\n    \"label\":\"<h1>Demonstrations-Anwendung zur Beantwortung von Google-Rezensionen</h1><p>Dies ist eine Demonstrations-Anwendung zur Veranschaulichung, wie Google-Rezensionen automatisiert beantwortet werden können.<br><br><br><h2>Einstellungen</h2>Über dieses Eingabe-Formular können Sie den Namen und die E-Mail-Adresse des für Google-Rezensionen zuständigen Mitarbeiters sowie die Bezeichnung der beurteilten Firma (z. B. das Autohaus) eintragen.</p><<br><h2>Dateneingabe</h2><br>Vor- und Nachname:\",\r\n    \"type\":\"text\",\r\n    \"required\": true\r\n  },\r\n  {\r\n    \"name\": \"company\",\r\n    \"label\": \"Firma:\",\r\n    \"type\": \"text\",\r\n    \"required\": true\r\n  },\r\n  {\r\n    \"name\": \"email\",\r\n    \"label\": \"E-Mail-Adresse:\",\r\n    \"type\": \"text\",\r\n    \"required\": true\r\n  }\r\n]",
+        "response_text": "Form received",
+        "custom_css": ""
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::GenAiAgent",
+      "name": "GB030 | Prüfung der Bewertung und Generierung der Antwort",
+      "disabled": false,
+      "guid": "054110ff3dc76b2b6f5b4187b1472870",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "model": "mistral-small-latest",
+        "prompt_template": "Analysiere die folgende Google-Bewertung und erstelle eine strukturierte Ausgabe im JSON-Format.\r\n\r\nDaten:\r\n- Autor: {{ author }}\r\n- Sternebewertung: {{ rating }}\r\n- Bewertungstext: {{ rating_text }}\r\n\r\nAufgaben:\r\n1. Formuliere eine Antwort im Namen des Mitarbeiters {% credential Google_name %} vom Autohaus {% credential Google_company %}. \r\n   - Der Antworttext soll freundlich, respektvoll, lösungsorientiert und professionell sein.  \r\n   - Sprich den Autor mit seinem Namen direkt an.  \r\n   - Bedanke dich bei positiven Bewertungen.  \r\n   - Gehe bei negativen Bewertungen konstruktiv auf Kritik ein und biete eine Lösung oder Kontaktaufnahme an.  \r\n   - Wenn Bewertungstext und Sterne nicht zusammenpassen, erkenne dies und reagiere diplomatisch.  \r\n   - Formatiere den Text gut lesbar durch Zeilenumbrüche an sinnvollen Stellen.\r\n\r\n2. Prüfe, ob die Bewertungstexte zu den vergebenen Sternen passen.  \r\n   - 1 Stern = sehr negativ, 5 Sterne = sehr positiv.  \r\n   - Antworte mit \"passend\" oder \"unpassend\".  \r\n\r\nDie Antwort MUSS im folgenden JSON-Format ausgegeben werden:\r\n\r\n{\r\n  \"answer\": \"Antworttext hier einfügen\",\r\n  \"valid\": \"passend\" | \"unpassend\"\r\n}",
+        "timeout": "120"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::SwitchAgent",
+      "name": "GB060 | Passen Sterne zusammen oder nicht?",
+      "disabled": false,
+      "guid": "059e7c027508249c3ccc3cc386b23722",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "expected_receive_period_in_days": "1",
+        "receiver_conditions": {
+          "GB211 | Sterne unpassend | Inform Human": "contains('unpassend', '{{ data.valid }}')",
+          "GB210 | Sterne unpassend | Human Feedback": "contains('unpassend', '{{ data.valid }}')",
+          "GB111 | Sterne passen | Inform Human": "not(contains('unpassend', '{{ data.valid }}'))",
+          "GB110 | Sterne passen | Human Feedback": "not(contains('unpassend', '{{ data.valid }}'))"
+        }
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::HumanTaskAgent",
+      "name": "GB110 | Sterne passen | Human Feedback",
+      "disabled": false,
+      "guid": "105b36903dc18b502e315bb9ba865595",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "inputs": "[\r\n  {\r\n    \"name\": \"answer_choice\",\r\n    \"type\": \"radio\",\r\n    \"required\": true,\r\n    \"label\": \"Möchtest du den vorgeschlagenen Antwort-Text übernehmen?\",\r\n    \"options\": [\"Vorschlag übernehmen\", \"Eigener Text\"]\r\n  },\r\n  {\r\n    \"name\": \"answer\",\r\n    \"label\": \"Hier kannst du einen alternativen Antwort-Text eingeben.<br>WICHTIG<br>Dein Antworttext wird nur dann berücksichtigt, wenn du dies in der Multiple-Choice-Auswahl korrekt angibst!<br>\",\r\n    \"type\": \"text\"\r\n  }\r\n]",
+        "message_template": "Beantwortung einer eingegangenen Google-Rezension\\n\r\nDie folgende Google-Rezension ist eingegangen:\\n\r\nAutor: {{ last_message.author }}\\n\r\nSterne: {{ last_message.rating }}\\n\r\nBewertungstext: {{ last_message.rating_text }}\\n\\n\\n\r\nAutomatisch generierter Antwort-Text\\n\r\n{{data.answer}}\\n",
+        "deadline": "+1d",
+        "default_assignee_username": "Jonas",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "item_array_path": "",
+        "item_filter": "",
+        "custom_css": "",
+        "deletion_permission": "user"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "GB111 | Sterne passen | Inform Human",
+      "disabled": false,
+      "guid": "18cde4c2ca7c92a8e21c56ad9aef21c4",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "recipients": [
+          "{% credential Google_mail %}"
+        ],
+        "subject": "Google-Rezension von {{ last_message.author }} eingegangen",
+        "body": "Hallo {% credential Google_name %},\n\ndie folgende Google-Rezension ist eingangen\nAutor: {{ last_message.author }}\nSterne: {{ last_message.rating }}\nBewertungstext: {{ last_message.rating_text }}\n\nBitte prüfe meinen Antwort-Text, nimm ggf. Anpassungen vor und gib die Antwort anschließend für den Upload frei.\nLink zur Prüfung: https://workflow.42grad.gmbh/human_tasks\n\nDanke und Liebe Grüße\ngus:tav\n\n",
+        "body_html": null,
+        "from": null,
+        "attachments": [],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "GB050 | Parse JSON",
+      "disabled": false,
+      "guid": "2bf59f4a3c12ebf83ee1b3773bc3200c",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "data_path": "clean_json",
+        "data_key": "data",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "GB120 | Antwort absenden | Sterne passend",
+      "disabled": false,
+      "guid": "4bc1a447fd050fdc85bc6f8304a167bf",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "recipients": [
+          "{% credential Google_mail %}"
+        ],
+        "subject": "Google-Rezension erfolgreich beantwortet",
+        "body": "Hallo {% credential Google_name %},\n\ndie folgende Google-Rezension wurde erfolgreich beantwortet:\nAutor: {{last_message.author}}\nSterne: {{last_message.rating}}\nBewertungstext: {{last_message.rating_text}}\nAntwort:\n{{data.answer}}\nViele Grüße\ngus:tav\n\n",
+        "body_html": null,
+        "from": null,
+        "attachments": [],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::CredentialsAgent",
+      "name": "Cre020a | Firma eintragen",
+      "disabled": false,
+      "guid": "7a92b8235ee1f96848fd451702d63e79",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "credential_name": "Google_company",
+        "value_path": "company"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "GB211 | Sterne unpassend | Inform Human",
+      "disabled": false,
+      "guid": "7d47ffb4bc24bc3b68f29428dbf34a01",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "recipients": [
+          "{% credential Google_mail %}"
+        ],
+        "subject": "Google-Rezension von {{ last_message.author }} eingegangen",
+        "body": "Hallo {% credential Google_name %},\n\ndie folgende Google-Rezension ist eingangen\nACHTUNG: STERNE UND TEXT PASSEN NICHT ZUSAMMEN!!!\n\nAutor: {{ last_message.author }}\nSterne: {{ last_message.rating }}\nBewertungstext: {{ last_message.rating_text }}\n\nBitte prüfe meinen Antwort-Text, nimm ggf. Anpassungen vor und gib die Antwort anschließend für den Upload frei.\nLink zur Prüfung: https://workflow.42grad.gmbh/human_tasks\n\nDanke und Liebe Grüße\ngus:tav\n\n",
+        "body_html": null,
+        "from": null,
+        "attachments": [],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::CredentialsAgent",
+      "name": "Cred020b | E-Mail-Adresse eintragen",
+      "disabled": false,
+      "guid": "8037d1d4875ce0b4024aadbfdb2d6d9f",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "credential_name": "Google_mail",
+        "value_path": "email"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::HumanTaskAgent",
+      "name": "GB210 | Sterne unpassend | Human Feedback",
+      "disabled": false,
+      "guid": "83b903a87e7792686ef909e7a672a12b",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "inputs": "[\r\n  {\r\n    \"name\": \"answer_choice\",\r\n    \"type\": \"radio\",\r\n    \"required\": true,\r\n    \"label\": \"Möchtest du den vorgeschlagenen Antwort-Text übernehmen?\",\r\n    \"options\": [ \"Vorschlag übernehmen\", \"Eigener Text\"]\r\n  },\r\n  {\r\n    \"name\": \"answer\",\r\n    \"label\": \"Hier kannst du einen alternativen Antwort-Text eingeben.<br>WICHTIG<br>Dein Antworttext wird nur dann berücksichtigt, wenn du dies in der Multiple-Choice-Auswahl korrekt angibst!\",\r\n    \"type\": \"text\"\r\n  }\r\n]",
+        "message_template": "Die folgende Google-Rezension ist eingegangen:\\n\\n\r\nACHTUNG: DIE STERNE PASSEN NICHT ZUM BEWERTUNGSTEXT\\n\\n\r\nAutor: {{ last_message.author }}\\n\r\nSterne: {{ last_message.rating }}\\n\r\nBewertungstext: {{ last_message.rating_text }}\\n\\n\\n\r\nIch schlage diesen Text als Antwort vor:\\n\r\n{{data.answer}}\\n",
+        "deadline": "+1d",
+        "default_assignee_username": "Jonas",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "item_array_path": "",
+        "item_filter": "",
+        "custom_css": "",
+        "deletion_permission": "user"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::SwitchAgent",
+      "name": "GB020 | Welche Bewertung wurde eingegeben?",
+      "disabled": false,
+      "guid": "a6ab4825ccf44d113c5fdaf470b38c35",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "expected_receive_period_in_days": "1",
+        "receiver_conditions": {
+          "GB025 | Ausgewählten Bewertungstext einfügen": "not(contains('eigene', '{{choice}}'))",
+          "GB030 | Prüfung der Bewertung und Generierung der Antwort": "contains('eigene', '{{choice}}')"
+        }
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "GB025 | Ausgewählten Bewertungstext einfügen",
+      "disabled": false,
+      "guid": "cc6111f52eadc1a0860a3d0692b2a2dc",
+      "options": {
+        "instructions": {
+          "author": "{% if choice == 'positiv' %}Sabine K.{% elsif choice == 'negativ' %}Thomas L.{% elsif choice == 'Text und Sterne passen nicht zusammen' %}Julia R.{% endif %}",
+          "rating": "{% if choice == 'positiv' %}5{% elsif choice == 'negativ' %}1{% elsif choice == 'Text und Sterne passen nicht zusammen' %}5{% endif %}",
+          "rating_text": "{% if choice == 'positiv' %}Ich habe mein neues Auto hier gekauft und bin begeistert! Super Beratung, schnelle Abwicklung und das Team war unglaublich freundlich. Absolut empfehlenswert!{% elsif choice == 'negativ' %}Leider eine sehr schlechte Erfahrung. Lange Wartezeiten, unfreundliches Personal und am Ende war das Problem am Auto immer noch nicht behoben.{% elsif choice == 'Text und Sterne passen nicht zusammen' %}Ich bin wirklich enttäuscht. Der Termin wurde zweimal verschoben und am Ende musste ich noch extra zahlen. So habe ich mir den Service nicht vorgestellt.{% endif %}"
+        },
+        "mode": "merge",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "GB040 | Clean GenAI-Output",
+      "disabled": false,
+      "guid": "d7719f2ff091c7fa723520e5e06eab66",
+      "options": {
+        "instructions": {
+          "clean_json": "{{clean_json}}"
+        },
+        "matchers": [
+          {
+            "path": "{{generation}}",
+            "regexp": "```json\\n(?<clean_json>{[\\s\\S]*?})\\n```"
+          },
+          {
+            "path": "{{generation}}",
+            "regexp": "```\\n(?<clean_json>{[\\s\\S]*?})\\n```"
+          },
+          {
+            "path": "{{generation}}",
+            "regexp": "(?<clean_json>{[\\s\\S]*})"
+          }
+        ],
+        "mode": "merge",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::WebFormAgent",
+      "name": "GB010 | Bewertungsformular",
+      "disabled": false,
+      "guid": "e21c8c8662ffbee7067416201d600861",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "secret": "google_rating",
+        "form_fields": "[\r\n  {\r\n    \"name\":\"author\",\r\n    \"label\":\"Dies ist eine Demonstrations-Anwendung. Es wird veranschaulicht, wie reale Google-Bewertungen automatisiert beantwortet werden können. Für Detaillierte Informationen, sprechen Sie bitte mit Herrn Oliver Ohm von der Partner Group Consulting GmbH.<h1>Welche Google-Bewertung soll beantwortet werden?</h1><h2>Positive Bewertung</h2><table><tr><td><b>Sterne:</b></td><td>***** (5 Sterne)</td></tr><tr><td><b>Autor:</b></td><td>Sabine K.</td></tr><tr><td><b>Text:</b></td><td>Ich habe mein neues Auto hier gekauft und bin begeistert! Super Beratung, schnelle Abwicklung und das Team war unglaublich freundlich. Absolut empfehlenswert!</td></tr></table><h2>Negative Bewertung</h2><table><tr><td><b>Sterne:</b></td><td>* (1 Stern)</td></tr><tr><td><b>Autor:</b></td><td>Thomas L.</td></tr><tr><td><b>Text:</b></td><td>Leider eine sehr schlechte Erfahrung. Lange Wartezeiten, unfreundliches Personal und am Ende war das Problem am Auto immer noch nicht behoben.</td></tr></table><h2>Unpassende Bewertung</h2><table><tr><td><b>Sterne:</b></td><td>***** (5 Sterne)</td></tr><tr><td><b>Autor:</b></td><td>Julia R.</td></tr><tr><td><b>Text:</b></td><td>Ich bin wirklich enttäuscht. Der Termin wurde zweimal verschoben und am Ende musste ich noch extra zahlen. So habe ich mir den Service nicht vorgestellt.</td></tr></table><h2>Eigene Bewertung eingeben</h2><table><tr><td><b>Autor:</b></td><td></td></tr></table>\",\r\n    \"type\":\"text\"\r\n  },\r\n  {\r\n    \"name\": \"rating\",\r\n    \"label\": \"<b>Sterne</b><br>1 => sehr schlecht<br>5 => sehr gut\",\r\n    \"type\": \"radio\",\r\n    \"options\": [\"1\", \"2\", \"3\", \"4\", \"5\"]\r\n  },\r\n  {\r\n    \"name\":\"rating_text\",\r\n    \"label\":\"<b>Bewertungstext</b>\",\r\n    \"type\":\"textarea\"\r\n  },\r\n  {\r\n    \"name\": \"choice\",\r\n    \"label\": \"<h3>Welche Bewertung soll beantwortet werden?</h3>\",\r\n    \"type\": \"radio\",\r\n    \"options\": [\"positiv\", \"negativ\", \"Text und Sterne passen nicht zusammen\", \"eigene\"],\r\n    \"required\": true\r\n  }\r\n]",
+        "response_text": "Form received",
+        "custom_css": "/* Container */\r\n.form-container {\r\n  width: 90%;\r\n  max-width: 800px;\r\n  margin: 60px auto;\r\n  padding: 40px;\r\n  background-color: #ffffff;\r\n  border-radius: 20px;\r\n  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);\r\n  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;\r\n  color: #1d1d1f;\r\n  box-sizing: border-box;\r\n}\r\n\r\n/* Feld-Wrapper */\r\n.form-field {\r\n  margin-bottom: 24px;\r\n}\r\n\r\n/* Label */\r\n.form-label {\r\n  display: block;\r\n  margin-bottom: 8px;\r\n  font-size: 14px;\r\n  font-weight: 500;\r\n  color: #3c3c43;\r\n  opacity: 0.8;\r\n}\r\n\r\n/* Input-Felder */\r\n.form-input,\r\n.form-textarea,\r\n.form-select {\r\n  width: 100%;\r\n  box-sizing: border-box;\r\n  padding: 12px 16px;\r\n  font-size: 16px;\r\n  border: 1px solid #d1d1d6;\r\n  border-radius: 12px;\r\n  background-color: #f9f9f9;\r\n  transition: border-color 0.2s ease, box-shadow 0.2s ease;\r\n}\r\n\r\n.form-input:focus,\r\n.form-textarea:focus,\r\n.form-select:focus {\r\n  border-color: #007aff;\r\n  box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.1);\r\n  outline: none;\r\n  background-color: #ffffff;\r\n}\r\n\r\n/* Nur vertikales Resizing bei Textarea */\r\n.form-textarea {\r\n  resize: vertical;\r\n}\r\n\r\n/* Radio Buttons */\r\ninput[type=\"radio\"] {\r\n  accent-color: #007aff;\r\n  width: 16px;\r\n  height: 16px;\r\n  margin: 0;\r\n  flex-shrink: 0; /* verhindert, dass sie kleiner gedrückt werden */\r\n}\r\n\r\n/* Radio Button Gruppe */\r\n.form-radio-group {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 10px;\r\n  margin-top: 8px;\r\n  align-items: flex-start; /* Buttons + Labels linksbündig */\r\n}\r\n\r\n/* Jede Option in einer Zeile */\r\n.form-radio-option {\r\n  display: flex;\r\n  align-items: center;  /* Button und Label mittig ausgerichtet */\r\n  justify-content: flex-start;\r\n  gap: 8px;             /* Abstand zwischen Button und Label */\r\n  width: 100%;\r\n  max-width: 600px;     /* gleiche Breite wie andere Felder */\r\n}\r\n\r\n/* Radio-Buttons linksbündig */\r\n.form-radio-option input[type=\"radio\"] {\r\n  margin: 0;\r\n}\r\n\r\n/* Radio-Label */\r\n.form-radio-option label {\r\n  font-size: 15px;\r\n  color: #1d1d1f;\r\n  text-align: left;\r\n  line-height: 1.4;\r\n}\r\n\r\n/* Submit Button */\r\n.submit-btn {\r\n  display: inline-block;\r\n  width: 100%;\r\n  padding: 14px;\r\n  font-size: 16px;\r\n  font-weight: 600;\r\n  color: #ffffff;\r\n  background-color: #007aff;\r\n  border: none;\r\n  border-radius: 14px;\r\n  cursor: pointer;\r\n  transition: background-color 0.2s ease;\r\n}\r\n\r\n.submit-btn:hover {\r\n  background-color: #005ecb;\r\n}\r\n\r\n/* Datei-Upload */\r\ninput[type=\"file\"] {\r\n  font-size: 14px;\r\n  color: #3c3c43;\r\n  opacity: 0.9;\r\n}\r\n\r\n/* Spezifische Felder */\r\n#form-field-author,\r\n#form-field-rating,\r\n#form-field-rating_text {\r\n  margin-top: 12px;\r\n}"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::CredentialsAgent",
+      "name": "Cred020c | Name (Person) eintragen",
+      "disabled": false,
+      "guid": "eefc7d30a0b033f6813cf079e6c35fca",
+      "options": {
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject",
+        "credential_name": "Google_name",
+        "value_path": "name"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "GB220 | Antwort absenden | Sterne unpassend",
+      "disabled": false,
+      "guid": "f30725459038aa8ad2b07835eb9d9af8",
+      "options": {
+        "smtp_credentials_name": "jonas_smtp",
+        "recipients": [
+          "{% credential Google_mail %}"
+        ],
+        "subject": "Google-Rezension erfolgreich beantwortet",
+        "body": "Hallo {% credential Google_name %},\n\ndie folgende Google-Rezension wurde erfolgreich beantwortet:\nAutor: {{last_message.author}}\nSterne: {{last_message.rating}}\nBewertungstext: {{last_message.rating_text}}\nAntwort:\n{{answer}}\nViele Grüße\ngus:tav\n\n",
+        "body_html": null,
+        "from": null,
+        "attachments": [],
+        "sent_folder": "Sent",
+        "keep_message": false,
+        "halt_on_error": false,
+        "expected_receive_period_in_days": "2",
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "receiver": 7
+    },
+    {
+      "source": 0,
+      "receiver": 9
+    },
+    {
+      "source": 0,
+      "receiver": 15
+    },
+    {
+      "source": 1,
+      "receiver": 13
+    },
+    {
+      "source": 2,
+      "receiver": 3
+    },
+    {
+      "source": 2,
+      "receiver": 4
+    },
+    {
+      "source": 2,
+      "receiver": 10
+    },
+    {
+      "source": 2,
+      "receiver": 8
+    },
+    {
+      "source": 3,
+      "receiver": 6
+    },
+    {
+      "source": 5,
+      "receiver": 2
+    },
+    {
+      "source": 10,
+      "receiver": 16
+    },
+    {
+      "source": 11,
+      "receiver": 1
+    },
+    {
+      "source": 11,
+      "receiver": 12
+    },
+    {
+      "source": 12,
+      "receiver": 1
+    },
+    {
+      "source": 13,
+      "receiver": 5
+    },
+    {
+      "source": 14,
+      "receiver": 11
+    }
+  ],
+  "control_links": []
+}
