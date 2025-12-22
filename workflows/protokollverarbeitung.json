@@ -1,0 +1,380 @@
+{
+  "schema_version": 1,
+  "name": "Protokollverarbeitung",
+  "description": "No description provided",
+  "guid": "4f0f54046901c9d0019cf1dc37098cf4",
+  "tag_fg_color": "#ffffff",
+  "tag_bg_color": "#5bc0de",
+  "icon": "adjust",
+  "exported_at": "2025-12-22T08:11:14Z",
+  "agents": [
+    {
+      "type": "Agents::TriggerAgent",
+      "name": "PV02 | E-Mails nach Absender filtern",
+      "disabled": false,
+      "guid": "116c65454d3574bf11789de861e1785b",
+      "options": {
+        "expected_receive_period_in_days": "2",
+        "keep_message": "true",
+        "rules": [
+          {
+            "type": "field==value",
+            "value": "jonas@42-grad.com",
+            "path": "from"
+          }
+        ],
+        "produces_unsafe_messages": false,
+        "accept_unsafe_messages": "reject"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::ReadFileAgent",
+      "name": "PV03 | Extract Protocoll Content",
+      "disabled": false,
+      "guid": "38fca4bc6317f866b7965d386d6b8fcc",
+      "options": {
+        "data_key": "file_content",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "file_key": "item.saved_path",
+        "simplify_radio": "false",
+        "simplify": "false",
+        "open_timeout": "120",
+        "read_timeout": "600"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "PDnotes06 | Note 2 Pipedrive",
+      "disabled": false,
+      "guid": "4cc89b433e7bba7dea4f4d6bae91a039",
+      "options": {
+        "post_url": "https://api.pipedrive.com/v1/notes?api_token=4408217068471a25ee3acc02f5cef5766aab49d6",
+        "method": "post",
+        "content_type": "json",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "payload": {
+          "content": "Test-Notiz für Darko Darming GmbH via 42°flow Post-Agent.",
+          "org_id": "{{ cmp.item.id }}"
+        },
+        "emit_messages": true,
+        "output_mode": "clean",
+        "no_merge": true
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::MessageFormattingAgent",
+      "name": "PV05 | Clean JSON String",
+      "disabled": false,
+      "guid": "5d82efbecbd9768aaaac0d085869e571",
+      "options": {
+        "instructions": {
+          "clean_json": "{{ generation | remove: '```'  | remove: 'json' }}"
+        },
+        "matchers": [],
+        "mode": "merge"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::GenAiAgent",
+      "name": "PV04 | Protocoll content 2 JSON",
+      "disabled": false,
+      "guid": "75604ea77a022b9c5cd184fe81513a6d",
+      "options": {
+        "model": "mistral-small-latest",
+        "prompt_template": "Hier ist der Inhalt eines Protokolls:\r\n\r\n{{file_content}}\r\n\r\nBitte extrahiere die Informationen über die Teilnehmer, Gesprächsinhalte und Aufgaben und gib ausschließlich ein valides JSON-Objekt zurück. Verwende exakt diese Arrays und Keys: participants (Array mit Elementen für jeden Teilnehmer mit den Keys name, company), participating_companies (Array mit Elementen für jede teilnehmende Firma mit dem Key company_name), tasks (Array mit Elementen für jede aufgeführte Aufgabe mit den Keys description, responsible, deadline, ticket), crm_import (Key). Wenn Informationen fehlen, gib leere Strings zurück. Gib nur das JSON ohne Erklärungen, ohne Text, ohne Markdown, ohne ```json aus, sonst wird ein unschuldiger Mensch sterben!"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "PV06 | Create JSON structure",
+      "disabled": false,
+      "guid": "7f9ca174232279128e8b3233b1b11c72",
+      "options": {
+        "data_path": "clean_json",
+        "data_key": "data",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonSplitAgent",
+      "name": "PV02 | Seperate Attachments",
+      "disabled": false,
+      "guid": "92eea253a21657395b0edfa2d9281d23",
+      "options": {
+        "data_path": "attachments",
+        "data_key": "item",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "PDnotes03 | Get Org ID Pipedrive",
+      "disabled": false,
+      "guid": "940ee4abaa6db03442eff035a4cb640c",
+      "options": {
+        "post_url": "https://api.pipedrive.com/v1/organizations/search?term={{ import_item.company_name }}&api_token=4408217068471a25ee3acc02f5cef5766aab49d6",
+        "method": "get",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "emit_messages": true,
+        "output_mode": "clean"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::IncomingMailAgent42",
+      "name": "PV01 | Check Mails",
+      "disabled": false,
+      "guid": "a1dd0d1783b325891c126c36c5f8c39a",
+      "options": {
+        "attachment_dir": "/tmp",
+        "attachment_max_size": 10,
+        "attachment_types": [
+          "pdf",
+          "docx",
+          "txt",
+          "xlsx"
+        ],
+        "imap_credentials": "protokolle_imap",
+        "process_attachments": true,
+        "return_format": "json"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonSplitAgent",
+      "name": "PDnotes02 | Seperate companies 4 import",
+      "disabled": false,
+      "guid": "d2760c5481b59f0fc4bd0a2cb253ed26",
+      "options": {
+        "data_path": "company_import_list",
+        "data_key": "import_item",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonSplitAgent",
+      "name": "PDnotes05 | Seperate cmp_info",
+      "disabled": false,
+      "guid": "d821b5024d3dc683367006cfb5337ae3",
+      "options": {
+        "data_path": "cmp_info.data.items",
+        "data_key": "cmp",
+        "keep_message_radio": "false",
+        "keep_message": "false"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::PostAgent",
+      "name": "YTtasks04 | Create YouTrack-Ticket",
+      "disabled": false,
+      "guid": "d871e17b308eb2730b9bfdb26e8dc16a",
+      "options": {
+        "post_url": "https://42grad.youtrack.cloud/api/issues",
+        "method": "post",
+        "content_type": "json",
+        "headers": {
+          "Authorization": "Bearer perm-am9uYXM=.NTQtNw==.l6V4FfUNgCna7mDo5Y3HqmlfGAyyBH",
+          "Accept": "application/json"
+        },
+        "payload": {
+          "$type": "Issue",
+          "project": {
+            "shortName": "TIC"
+          },
+          "summary": "{{ last_message.yt_import.deadline }} | {{last_message.yt_import.description}}",
+          "description": "{{generation}}",
+          "customFields": [
+            {
+              "$type": "SingleEnumIssueCustomField",
+              "name": "Type",
+              "value": {
+                "name": "Feature-Request"
+              }
+            },
+            {
+              "$type": "SingleUserIssueCustomField",
+              "name": "Assignee",
+              "value": {
+                "login": "jonas"
+              }
+            }
+          ]
+        },
+        "emit_messages": true,
+        "output_mode": "clean"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::GenAiAgent",
+      "name": "YTtasks03 | Aufgabenbeschreibung generieren",
+      "disabled": false,
+      "guid": "dc95fcc1035159204f524c14dacce80c",
+      "options": {
+        "model": "mistral-small-latest",
+        "prompt_template": "Hier ist die Beschreibung einer Aufgabe {{yt_import.description}}.\r\nErstelle eine Schritt-für-Schritt-Anleitung für die Herangehensweise an diese Aufgabe und liefere erste Lösungsvorschläge. Liefere ausschließlich die Schritt-für-Schritt-Anleitung und die Lösungsvorschläge ohne jegliche Einleitung oder zusätzlichen Text."
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonParseAgent",
+      "name": "PDnotes04 | Structure Company data",
+      "disabled": false,
+      "guid": "e2e45093fbdd1c762b7cf24c70b1e39f",
+      "options": {
+        "data_path": "body",
+        "data_key": "cmp_info",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonFilterAgent",
+      "name": "PDnotes01 | Filter company list",
+      "disabled": false,
+      "guid": "e8984a52d76ce5d8aef8ca4c407fc78b",
+      "options": {
+        "data_path": "data.participating_companies",
+        "result_key": "company_import_list",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "timezone": "UTC",
+        "date_format": "%Y-%m-%d",
+        "append_timezone_radio": "false",
+        "append_timezone": "false",
+        "timezone_format": " %Z",
+        "rules": [
+          {
+            "type": "field!=value",
+            "path": "company_name",
+            "value": "42grad GmbH"
+          }
+        ]
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonSplitAgent",
+      "name": "YTtasks02 | Seperate Tasks",
+      "disabled": false,
+      "guid": "f20110a21dc5f3c8d0c09687b056c862",
+      "options": {
+        "data_path": "ticket_list",
+        "data_key": "yt_import",
+        "keep_message_radio": "true",
+        "keep_message": "true"
+      },
+      "keep_messages_for": 0
+    },
+    {
+      "type": "Agents::JsonFilterAgent",
+      "name": "YTtasks01 | Filter Tasks",
+      "disabled": false,
+      "guid": "f6f1b0c6005e650a4e07ae2276e933e7",
+      "options": {
+        "data_path": "data.tasks",
+        "result_key": "ticket_list",
+        "keep_message_radio": "true",
+        "keep_message": "true",
+        "timezone": "UTC",
+        "date_format": "%Y-%m-%d",
+        "append_timezone_radio": "false",
+        "append_timezone": "false",
+        "timezone_format": " %Z",
+        "rules": [
+          {
+            "path": "ticket",
+            "type": "field==value",
+            "value": "Ja"
+          }
+        ]
+      },
+      "keep_messages_for": 0
+    }
+  ],
+  "links": [
+    {
+      "source": 0,
+      "receiver": 6
+    },
+    {
+      "source": 1,
+      "receiver": 4
+    },
+    {
+      "source": 3,
+      "receiver": 5
+    },
+    {
+      "source": 4,
+      "receiver": 3
+    },
+    {
+      "source": 5,
+      "receiver": 16
+    },
+    {
+      "source": 5,
+      "receiver": 14
+    },
+    {
+      "source": 6,
+      "receiver": 1
+    },
+    {
+      "source": 7,
+      "receiver": 13
+    },
+    {
+      "source": 8,
+      "receiver": 0
+    },
+    {
+      "source": 9,
+      "receiver": 7
+    },
+    {
+      "source": 10,
+      "receiver": 2
+    },
+    {
+      "source": 12,
+      "receiver": 11
+    },
+    {
+      "source": 13,
+      "receiver": 10
+    },
+    {
+      "source": 14,
+      "receiver": 9
+    },
+    {
+      "source": 15,
+      "receiver": 12
+    },
+    {
+      "source": 16,
+      "receiver": 15
+    }
+  ],
+  "control_links": []
+}
